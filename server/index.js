@@ -11,34 +11,34 @@ const QUEUE = "testQueue";
     const channel = await conn.createChannel();
     await channel.assertQueue(QUEUE, { durable: true });
 
-    console.log("RabbitMQ bağlandı, kuyruk dinleniyor:", QUEUE);
+    console.log("RabbitMQ connected, queue listening:", QUEUE);
 
     wss.on("connection", (ws) => {
-      console.log("Client bağlandı");
+      console.log("Client connected");
 
-      // Kuyruktan mesaj al -> client’a gönder
+      // Get message from queue -> send to client
       channel.consume(QUEUE, (msg) => {
         if (msg !== null) {
           const text = msg.content.toString();
-          console.log("Kuyruktan mesaj:", text);
+          console.log("Message from the queue:", text);
           ws.send(text);
           channel.ack(msg);
         }
       });
 
-      // Client’tan mesaj al -> kuyruğa gönder
+      // Receive message from client -> send to queue
       ws.on("message", (message) => {
-        console.log("Client gönderdi:", message.toString());
+        console.log("Client sent:", message.toString());
         channel.sendToQueue(QUEUE, Buffer.from(message.toString()));
       });
 
       ws.on("close", () => {
-        console.log("Client ayrıldı");
+        console.log("Client left");
       });
     });
 
-    console.log("WebSocket Gateway çalışıyor: ws://192.168.1.8:4000");
+    console.log("WebSocket Gateway is running: ws://192.168.1.105:4000");
   } catch (err) {
-    console.error("Gateway hatası:", err);
+    console.error("Gateway error:", err);
   }
 })();

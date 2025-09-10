@@ -39,7 +39,7 @@ export default function App() {
     addLog("Initiating a WebSocket connection...");
     setConnectionStatus("Connecting...");
 
-    const socket = new WebSocket("ws://10.164.171.38:4000");
+    const socket = new WebSocket("ws://192.168.1.105:4000");
 
     socket.onopen = () => {
       addLog("WebSocket connected");
