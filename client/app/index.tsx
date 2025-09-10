@@ -10,15 +10,15 @@ import {
 
 type Log = string;
 type ConnectionStatus =
-  | "Bağlanılıyor..."
-  | "Bağlandı"
-  | "Bağlantı Kesildi"
-  | "WebSocket Bağlantı Hatası"
+  | "Connecting..."
+  | "Connected"
+  | "Disconnected"
+  | "WebSocket Connection Error"
   | string;
 
 export default function App() {
-  const [message, setMessage] = useState<string>("Henüz mesaj yok...");
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("Bağlanılıyor...");
+  const [message, setMessage] = useState<string>("No messages yet...");
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("Connecting...");
   const [ws, setWs] = useState<WebSocket | null>(null);
   const [messageInput, setMessageInput] = useState<string>("");
   const [logs, setLogs] = useState<Log[]>([]);
@@ -36,30 +36,30 @@ export default function App() {
   }, []);
 
   const connectWebSocket = () => {
-    addLog("WebSocket bağlantısı başlatılıyor...");
-    setConnectionStatus("Bağlanılıyor...");
+    addLog("Initiating a WebSocket connection...");
+    setConnectionStatus("Connecting...");
 
     const socket = new WebSocket("ws://10.164.171.38:4000");
 
     socket.onopen = () => {
-      addLog("WebSocket bağlandı");
-      setConnectionStatus("Bağlandı");
+      addLog("WebSocket connected");
+      setConnectionStatus("Connected");
     };
 
     socket.onmessage = (event) => {
-      addLog(`Mesaj alındı: ${event.data}`);
+      addLog(`Message received: ${event.data}`);
       setMessage(event.data);
     };
 
     socket.onerror = (err) => {
-      addLog("WebSocket hata");
+      addLog("WebSocket error");
       console.error("WebSocket error:", err);
-      setConnectionStatus("WebSocket Bağlantı Hatası");
+      setConnectionStatus("WebSocket Connection Error");
     };
 
     socket.onclose = () => {
-      addLog("Bağlantı kesildi");
-      setConnectionStatus("Bağlantı Kesildi");
+      addLog("Disconnected");
+      setConnectionStatus("Disconnected");
     };
 
     setWs(socket);
@@ -68,31 +68,31 @@ export default function App() {
   const sendTestMessage = (): void => {
     if (ws && ws.readyState === WebSocket.OPEN) {
       const body =
-        messageInput || "Test mesajı: " + new Date().toLocaleTimeString();
+        messageInput || "Test message: " + new Date().toLocaleTimeString();
       ws.send(body);
-      addLog(`Mesaj gönderildi: ${body}`);
+      addLog(`Message sent: ${body}`);
       setMessageInput("");
     } else {
-      addLog("Gönderme hatası: WebSocket bağlı değil");
+      addLog("Send error: WebSocket not connected");
     }
   };
 
   const reconnect = (): void => {
-    addLog("Yeniden bağlanılıyor...");
+    addLog("Reconnecting...");
     connectWebSocket();
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.header}>WebSocket Mesaj İstemcisi</Text>
+      <Text style={styles.header}>WebSocket Message Client</Text>
 
       <View style={styles.statusContainer}>
         <Text
           style={[
             styles.status,
-            connectionStatus === "Bağlandı"
+            connectionStatus === "Connected"
               ? styles.connected
-              : connectionStatus.startsWith("Hata")
+              : connectionStatus.startsWith("Error")
               ? styles.error
               : styles.connecting,
           ]}
@@ -102,7 +102,7 @@ export default function App() {
       </View>
 
       <View style={styles.messageContainer}>
-        <Text style={styles.label}>Son Mesaj:</Text>
+        <Text style={styles.label}>Last Message:</Text>
         <Text style={styles.message}>{message}</Text>
       </View>
 
@@ -111,18 +111,18 @@ export default function App() {
           style={styles.input}
           value={messageInput}
           onChangeText={setMessageInput}
-          placeholder="Gönderilecek mesajı yazın"
+          placeholder="Type the message to be sent"
         />
 
         <View style={styles.buttonContainer}>
-          <Button title="Mesaj Gönder" onPress={sendTestMessage} />
+          <Button title="Send Message" onPress={sendTestMessage} />
           <View style={styles.buttonSpacer} />
-          <Button title="Yeniden Bağlan" onPress={reconnect} color="#4CAF50" />
+          <Button title="Reconnect" onPress={reconnect} color="#4CAF50" />
         </View>
       </View>
 
       <View style={styles.logContainer}>
-        <Text style={styles.logHeader}>İşlem Günlüğü:</Text>
+        <Text style={styles.logHeader}>Transaction Log:</Text>
         <ScrollView style={styles.logs}>
           {logs.map((log, index) => (
             <Text key={index} style={styles.logText}>
